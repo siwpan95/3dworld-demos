@@ -52,7 +52,6 @@ def main(argv=None):
     r = ActRenderer(win, FILM_DIR, act, fps=args.fps)
     print(f'[world] 场景就绪 {time.time() - t0:.1f}s', flush=True)
 
-    total = int(round(duration * args.fps))
     out_dir = os.path.join(FILM_DIR, 'out')
     os.makedirs(out_dir, exist_ok=True)
 
@@ -67,32 +66,14 @@ def main(argv=None):
         print('WORLD_FRAMES_OK')
         return 0
 
-    import subprocess
+    # 复用 render_film.render_act：它用 glReadPixels 直读预分配 buffer，
+    # 而 get_image_data() 每帧新建 ImageData + RGBA→RGB 转换 —— 实测
+    # 1080p 下两者差 20 倍（0.8 fps vs 16 fps），是这次"ETA 530 分钟"的真凶。
+    from render_film import render_act
     out = os.path.join(out_dir, 'world.mp4')
-    cmd = ['ffmpeg', '-y', '-hide_banner', '-loglevel', 'error',
-           '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{w}x{h}',
-           '-r', str(args.fps), '-i', '-',
-           '-c:v', 'libx264', '-preset', 'medium', '-crf', args.crf,
-           '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out]
-    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-    from pyglet.image import get_buffer_manager
-    tt0 = time.time()
-    for i in range(total):
-        r.draw(i / float(args.fps))
-        data = get_buffer_manager().get_color_buffer().get_image_data().get_data(
-            'RGB', (w * 3 + 3) & ~3)
-        proc.stdin.write(data)
-        if i % 300 == 0:
-            el = time.time() - tt0
-            fps = (i + 1) / max(el, 0.1)
-            eta = (total - i - 1) / max(fps, 0.1)
-            print(f'  [world] {i}/{total} ({fps:.1f} fps, ETA {eta / 60:.1f} min)',
-                  flush=True)
-    proc.stdin.close()
-    proc.wait()
-    win.close()
+    n, dt = render_act(win, act, args.fps, out, args.crf, (w, h))
     mb = os.path.getsize(out) / 1048576 if os.path.exists(out) else 0
-    print(f'[ok] {out}  {total} 帧 / {duration:.1f}s / {mb:.1f}MB')
+    print(f'[ok] {out}  {n} 帧 / {duration:.1f}s / {mb:.1f}MB / 渲染 {dt:.0f}s')
     print('WORLD_RENDER_OK')
     return 0
 
