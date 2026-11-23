@@ -4,7 +4,14 @@
 
 ## 迁到哪
 
-`D:\projects\repos\worldwright`（本地仓，首次提交 `a0c800c`）
+| 项 | 值 |
+|---|---|
+| 本地 | `D:\projects\repos\worldwright` |
+| 远程 | **https://gitee.com/siwpan/worldwright** |
+| 首个 tag | **v0.0.1**（M0 起点） |
+| 首个提交 | `a0c800c` |
+
+已用 `git clone` 验证远程：29 个文件、README 与目录结构完整。
 
 ## 为什么迁
 
