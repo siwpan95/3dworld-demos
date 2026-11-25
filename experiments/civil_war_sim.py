@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import argparse
 
-from world3d.logic.civil_war import batch
+from world3d.logic.civil_war import TEAM_ALL, TEAM_BOSS, batch
 
 A_GEAR = {k: {'sharp': {'damage': 1}}
           for k in ('orc_legionary', 'orc_archer', 'orc_shaman')}
@@ -21,6 +21,7 @@ SCENARIOS = (
     ('A +1dmg', {'gear_a': A_GEAR}),
     ('B +2dmg', {'gear_b': B_GEAR}),
     ('both', {'gear_a': A_GEAR, 'gear_b': B_GEAR}),
+    ('boss 1v6', {'team_a': TEAM_BOSS, 'team_b': TEAM_ALL}),
 )
 
 

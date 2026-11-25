@@ -20,6 +20,7 @@
     python experiments/monster_civil_war.py
     python experiments/monster_civil_war.py --smoke 6
     python experiments/monster_civil_war.py --shot
+    python experiments/monster_civil_war.py --boss --shot   # Boss 1v6
 """
 from __future__ import annotations
 
@@ -29,9 +30,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from monster_spike import MonsterSpikeApp  # noqa: E402
+from monster_spike import Monster, MonsterSpikeApp  # noqa: E402
 from world3d.engine.app import run  # noqa: E402
-from world3d.logic.trpg_combat import make_monster, resolve_attack  # noqa: E402
+from world3d.logic.trpg_combat import make_boss, make_monster, resolve_attack  # noqa: E402
 
 TEAM_A = ('orc_legionary', 'orc_archer', 'orc_shaman')
 TEAM_B = ('orc_champion', 'tomb_mummy', 'werewolf_captain')
@@ -42,6 +43,7 @@ HOME = {
     'orc_champion': (1.5, 0.0, 0.0),
     'tomb_mummy': (4.5, 0.0, 0.0),
     'werewolf_captain': (7.5, 0.0, 0.0),
+    'orc_warchief': (0.0, 0.0, 1.8),
 }
 ATTACK_RANGE = 2.2
 MOVE_SPEED = 2.4
@@ -59,8 +61,22 @@ class CivilWarApp(MonsterSpikeApp):
         self.civil_log = []
         self.match_t = 0.0
         self.winner = None
+        self.boss_mode = bool(os.environ.get('RIFT_BOSS'))
+        if self.boss_mode:
+            boss = Monster('orc_champion', 'orc_champion.glb', 'Idle',
+                           HOME['orc_warchief'], self.env, self.scene.root)
+            boss.id = 'orc_warchief'
+            boss.combat = make_boss()
+            boss.wrapper.scale = tuple(v * 1.45 for v in boss.base_scale)
+            boss.wrapper.mark_dirty()
+            self.monsters.append(boss)
+            for m in self.monsters:
+                m.team = 'A'
+            boss.team = 'B'
+        else:
+            for m in self.monsters:
+                m.team = 'A' if m.id in TEAM_A else 'B'
         for m in self.monsters:
-            m.team = 'A' if m.id in TEAM_A else 'B'
             m.ai_state = ''
             m.attack_cd = 0.0
             m.dying = 0.0
@@ -191,9 +207,13 @@ class CivilWarApp(MonsterSpikeApp):
             self.match_t = 0.0
             self.civil_log = []
             for m in self.monsters:
-                m.combat = make_monster(m.id, 1)
+                if m.id == 'orc_warchief':
+                    m.combat = make_boss()
+                    m.wrapper.scale = tuple(v * 1.45 for v in m.base_scale)
+                else:
+                    m.combat = make_monster(m.id, 1)
+                    m.wrapper.scale = m.base_scale
                 m.wrapper.translation = HOME[m.id]
-                m.wrapper.scale = m.base_scale
                 m.attack_cd = 0.0
                 m.dying = 0.0
                 m.kills = 0
@@ -212,11 +232,22 @@ class CivilWarApp(MonsterSpikeApp):
         state = 'paused' if self.paused else f'{self.fps:.0f}fps'
         last = self.civil_log[-1] if self.civil_log else '准备'
         win = f' WIN={self.winner}' if self.winner else ''
-        return (f'3v3 A:{len(a)} HP{hp_a}  B:{len(b)} HP{hp_b}  '
+        label = '6v1' if self.boss_mode else '3v3'
+        return (f'{label} A:{len(a)} HP{hp_a}  B:{len(b)} HP{hp_b}  '
                 f'{state}{win} | {last}')
 
 
+class BossVsSixApp(CivilWarApp):
+    TITLE = 'boss vs six · 1v6 auto battle'
+    SHOTS = ((4.0, 'docs/monster_boss_vs_six.png'),)
+
+
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if '--boss' in argv:
+        os.environ['RIFT_BOSS'] = '1'
+        argv.remove('--boss')
+        return run(BossVsSixApp, argv)
     return run(CivilWarApp, argv)
 
 
