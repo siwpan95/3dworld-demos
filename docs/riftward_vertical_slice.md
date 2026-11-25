@@ -96,7 +96,7 @@
 | P2 | `logic/pathing3d.py`；26 邻接 + 3D 防斜穿；8 项断言，洞穴寻路≈15.9ms | ✅ 已入仓 |
 | P3 | 每实例 clip ✅ + 6 怪同屏 spike ✅（`docs/monster_spike.png`）+ 洞穴行走 spike ✅（`docs/cave_walk_spike.png`：跟随相机 + 球体碰撞 + FOV HUD） | ✅ 完成 |
 | P4 | 三条神经能力对照 ✅（`docs/neural_triptych.png`）+ B 场景材质接入 ✅（`docs/monster_spike_neural.png`：SR 地面 / 降噪背墙 / 阴影贴片） | ✅ 完成 |
-| P5 | TRPG 战斗 ✅ + 掉落/词缀 ✅ + 技能点 ✅ + W1/3 Boss ✅ + 怪物 3v3 内战 spike ✅；完整竖切时长 ⏳ | 基本完成 |
+| P5 | TRPG 战斗 ✅ + 掉落/词缀 ✅ + 技能点 ✅ + W1/3 Boss ✅ + 3v3 内战 ✅ + headless 平衡台 ✅；完整竖切时长 ⏳ | 基本完成 |
 
 > 引擎侧 P1/P2 已发 **0.9.9**；`gltf_anim` 属于 **0.9.10 未发版**（PyPI 最新 0.9.9）。
 > P3 的 6 怪同屏 spike：`experiments/monster_spike.py`，截图 `docs/monster_spike.png`。
@@ -106,3 +106,4 @@
 > P5 的战斗/掉落：`experiments/monster_spike.py --fight`，截图 `docs/monster_spike.png`。
 > P5 的 Boss 波：`experiments/monster_spike.py --wave 3 --fight --shot`。
 > P5 的怪物内战：`experiments/monster_civil_war.py`，截图 `docs/monster_civil_war.png`（无玩家 3v3，击杀 +1SP）。
+> P5 的平衡台：`experiments/civil_war_sim.py --matches 200`；裸装 A42.5/B57.5，A+1dmg 70.0%，B+2dmg 5.5%。
