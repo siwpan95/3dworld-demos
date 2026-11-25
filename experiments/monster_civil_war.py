@@ -114,6 +114,10 @@ class CivilWarApp(MonsterSpikeApp):
         return [m for m in self.monsters
                 if m.team == team and m.combat.alive and m.dying <= 0.0]
 
+    @staticmethod
+    def _did(m):
+        return getattr(m, 'display_id', m.id)
+
     def _nearest(self, m):
         enemies = [e for e in self.monsters
                    if e.team != m.team and e.combat.alive and e.dying <= 0.0]
@@ -132,6 +136,11 @@ class CivilWarApp(MonsterSpikeApp):
         target = self._nearest(m)
         if target is None:
             return
+        tid = self._did(target)
+        if getattr(m, 'target_id', '') != tid:
+            m.target_id = tid
+            self.civil_log.append(f'{self._did(m)} 锁定 {tid}')
+            self.civil_log = self.civil_log[-4:]
         mx, mz = m.wrapper.translation[0], m.wrapper.translation[2]
         tx, tz = target.wrapper.translation[0], target.wrapper.translation[2]
         dx, dz = tx - mx, tz - mz
@@ -154,9 +163,9 @@ class CivilWarApp(MonsterSpikeApp):
         if out['hit']:
             tag = '暴击' if out['crit'] else '命中'
             self.civil_log.append(
-                f"{m.id} {tag} {out['damage']}→{target.id} HP{out['hp']}")
+                f"{self._did(m)} {tag} {out['damage']}→{self._did(target)} HP{out['hp']}")
         else:
-            self.civil_log.append(f"{m.id} miss→{target.id}")
+            self.civil_log.append(f"{self._did(m)} miss→{self._did(target)}")
         self.civil_log = self.civil_log[-4:]
         if not target.combat.alive:
             target.dying = DEATH_HOLD
@@ -164,7 +173,7 @@ class CivilWarApp(MonsterSpikeApp):
             m.kills += 1
             m.combat.gain_skill_point(1)
             m.combat.spend_skill('power')
-            self.civil_log.append(f"{m.id} 击杀 {target.id} +1SP→ATK")
+            self.civil_log.append(f"{self._did(m)} 击杀 {self._did(target)} +1SP→ATK")
             self.civil_log = self.civil_log[-4:]
 
     def _separate(self):
@@ -280,6 +289,7 @@ class FreeForAllApp(CivilWarApp):
             m = Monster(mid, self.FILE[mid], 'Idle', (x, 0.0, z),
                         self.env, self.scene.root)
             m.home = (x, 0.0, z)
+            m.display_id = f'{mid}#{i}'
             m.team = f'F{i}'
             m.ai_state = ''
             m.attack_cd = 0.0

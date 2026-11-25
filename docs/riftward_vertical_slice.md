@@ -109,4 +109,5 @@
 > P5 的平衡台：`experiments/civil_war_sim.py --matches 200`；裸装 A42.5/B57.5，A+1dmg 70.0%，B+2dmg 5.5%。
 > P5 的 Boss 1v6：`experiments/monster_civil_war.py --boss --shot`；300 场约 Boss 56% / 六怪 43%。`docs/monster_boss_vs_six.png`。
 > P5 玩家路径：`experiments/riftward_play.py` / `riftward_survivors.py` 保留为实验，不再投入内容；幸存者自动跑到 600s Boss 出生、621s 阵亡。
-> P5 主验证：`experiments/monster_civil_war.py --ffa`（30 只独立实例自由大乱斗），截图 `docs/monster_ffa.png`；本机 1280×720 约 32fps。
+> P5 主验证：`experiments/monster_civil_war.py --ffa`（30 只独立实例自由大乱斗），截图 `docs/monster_ffa.png`；本机 1280×720 约 32–42fps。
+> 全部实验入口/截图见 `docs/experiments_index.md`。
