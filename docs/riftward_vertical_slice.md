@@ -95,9 +95,10 @@
 | P1 | `logic/dda.py` + `logic/fov3d.py`；复用 blockworld 3D DDA；8 项断言，r8≈14.2ms / r12≈86.7ms | ✅ 已入仓 |
 | P2 | `logic/pathing3d.py`；26 邻接 + 3D 防斜穿；8 项断言，洞穴寻路≈15.9ms | ✅ 已入仓 |
 | P3 | 每实例 clip ✅ + 6 怪同屏 spike ✅（`docs/monster_spike.png`）+ 洞穴行走 spike ✅（`docs/cave_walk_spike.png`：跟随相机 + 球体碰撞 + FOV HUD） | ✅ 完成 |
-| P4 | 三条神经能力进 B demo（阴影降噪/纹理超分/纹理降噪） | ⏳ |
+| P4 | 三条神经能力同屏对照 ✅（`experiments/neural_triptych.py`，`docs/neural_triptych.png`）；B demo HUD 接入 ⏳ | 进行中 |
 | P5 | 战斗/掉落/波次竖切 + TRPG 适配 | ⏳ |
 
 > 引擎侧 P1/P2 已发 **0.9.9**；`gltf_anim` 属于 **0.9.10 未发版**（PyPI 最新 0.9.9）。
 > P3 的 6 怪同屏 spike：`experiments/monster_spike.py`，截图 `docs/monster_spike.png`。
 > P3 的洞穴行走 spike：`experiments/cave_walk_spike.py`，截图 `docs/cave_walk_spike.png`。
+> P4 的神经能力对照：`experiments/neural_triptych.py`，截图 `docs/neural_triptych.png`。
