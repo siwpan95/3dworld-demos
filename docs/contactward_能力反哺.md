@@ -39,9 +39,13 @@ solve_pose(t, lock=True, g=GAIT) -> {'joints', 'contacts', 'anchors', 'stats'}
   demos venv 当前**没有 torch**。装的话还要对齐 CUDA 与 PyTorch 构建版本。
 - `contact_ik` 是 200 行纯 math 链，塞进 torch 只会把“headless 零依赖、可无窗口
   断言”的优势换成 GB 级安装成本；对本能力是负优化。
-- 若要做 GPU 批量 IK / 神经动捕，应另起一条 capability（例如
+- **CNN 同理**：若下一步做“图像/视频 → 2D 关键点热图 / 人体mask / 单目深度”，
+  CNN 是正解；但它属于**感知/推理**能力，不是 `contact_ik` 的几何求解能力。
+  建议与 torch/CUDA 一起放在 optional extra 的新 capability（例如
+  `world3d/anim/torch_pose.py`），先定输入输出契约与权重许可，再谈接入。
+- 若要做 GPU 批量 IK / 神经动捕，同样另起 capability（例如
   `world3d/anim/torch_ik.py`），走 optional extra（`3dworld[torch]`），不污染核心 wheel。
-  **状态：⏳ 未做，等全哥指定具体能力目标。**
+  **状态：⏳ 未做，等全哥指定具体能力目标（CNN 感知 / GPU 批量 IK / 二者组合）。**
 
 ## 3. 明确不做
 
