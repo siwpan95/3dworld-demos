@@ -62,6 +62,7 @@ class CivilWarApp(MonsterSpikeApp):
         self.match_t = 0.0
         self.winner = None
         self.boss_mode = bool(os.environ.get('RIFT_BOSS'))
+        self.ffa = bool(os.environ.get('RIFT_FFA'))
         if self.boss_mode:
             boss = Monster('orc_champion', 'orc_champion.glb', 'Idle',
                            HOME['orc_warchief'], self.env, self.scene.root)
@@ -73,6 +74,9 @@ class CivilWarApp(MonsterSpikeApp):
             for m in self.monsters:
                 m.team = 'A'
             boss.team = 'B'
+        elif self.ffa:
+            for i, m in enumerate(self.monsters):
+                m.team = f'F{i}'
         else:
             for m in self.monsters:
                 m.team = 'A' if m.id in TEAM_A else 'B'
@@ -190,12 +194,17 @@ class CivilWarApp(MonsterSpikeApp):
             self._step_monster(m, dt)
         self._separate()
         self.scene.root.update_world()
-        a, b = self._alive('A'), self._alive('B')
-        if self.winner is None:
-            if not a:
-                self.winner = 'B'
-            elif not b:
-                self.winner = 'A'
+        if self.ffa:
+            alive = [m for m in self.monsters if m.combat.alive and m.dying <= 0.0]
+            if self.winner is None and len(alive) <= 1:
+                self.winner = alive[0].id if alive else 'DRAW'
+        else:
+            a, b = self._alive('A'), self._alive('B')
+            if self.winner is None:
+                if not a:
+                    self.winner = 'B'
+                elif not b:
+                    self.winner = 'A'
 
     def on_key(self, symbol, modifiers):
         import pyglet
@@ -226,12 +235,15 @@ class CivilWarApp(MonsterSpikeApp):
         return super().on_key(symbol, modifiers)
 
     def status_text(self):
-        a, b = self._alive('A'), self._alive('B')
-        hp_a = sum(m.combat.hp for m in a)
-        hp_b = sum(m.combat.hp for m in b)
         state = 'paused' if self.paused else f'{self.fps:.0f}fps'
         last = self.civil_log[-1] if self.civil_log else '准备'
         win = f' WIN={self.winner}' if self.winner else ''
+        if self.ffa:
+            alive = [m for m in self.monsters if m.combat.alive and m.dying <= 0.0]
+            return f'FFA alive {len(alive)}/6  {state}{win} | {last}'
+        a, b = self._alive('A'), self._alive('B')
+        hp_a = sum(m.combat.hp for m in a)
+        hp_b = sum(m.combat.hp for m in b)
         label = '6v1' if self.boss_mode else '3v3'
         return (f'{label} A:{len(a)} HP{hp_a}  B:{len(b)} HP{hp_b}  '
                 f'{state}{win} | {last}')
@@ -242,8 +254,17 @@ class BossVsSixApp(CivilWarApp):
     SHOTS = ((4.0, 'docs/monster_boss_vs_six.png'),)
 
 
+class FreeForAllApp(CivilWarApp):
+    TITLE = 'monster free-for-all · 6-way auto battle'
+    SHOTS = ((6.0, 'docs/monster_ffa.png'),)
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if '--ffa' in argv:
+        os.environ['RIFT_FFA'] = '1'
+        argv.remove('--ffa')
+        return run(FreeForAllApp, argv)
     if '--boss' in argv:
         os.environ['RIFT_BOSS'] = '1'
         argv.remove('--boss')
