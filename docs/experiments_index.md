@@ -29,13 +29,17 @@
 | `python experiments/neural_triptych.py` | 神经 SR / 纹理降噪 / 阴影降噪 PSNR+耗时 | `docs/neural_triptych.png` |
 | `python experiments/monster_spike.py --neural --shot` | 神经材质进 B 场景（SR 地面/降噪背墙/阴影贴片） | `docs/monster_spike_neural.png` |
 
+## 未完成清单
+
+未做完/冻结的内容见 [`riftward_未完成清单.md`](riftward_未完成清单.md)；不要拿验证 spike 当完成品。
+
 ## 发版
 
 - 0.9.9：3D FOV / DDA / 3D pathing
 - 0.9.10：glTF 每实例动画 / 体素碰撞
 - 0.9.11：TRPG 战斗适配 / loot_core 词缀
 - 0.9.12：技能点 / Boss / 3v3+1v6 平衡台
-- 0.9.13：**未发**；玩家内容冻结，没有新的引擎能力需要单独发版
+- 0.9.13：收尾版；只补 `night_witch` 数值，不包含玩家/地形玩法；未完成项见上
 
 ## 运行前提
 
