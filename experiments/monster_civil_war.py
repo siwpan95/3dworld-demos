@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import math
 import os
+from pyglet.gl import GL_TRIANGLES
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -202,6 +203,11 @@ class CivilWarApp(MonsterSpikeApp):
         for m in self.monsters:
             self._step_monster(m, dt)
         self._separate()
+        if self.ffa and hasattr(self, 'terrain_height'):
+            for m in self.monsters:
+                x = m.wrapper.translation[0]
+                z = m.wrapper.translation[2]
+                m.wrapper.translation = (x, self.terrain_height(x, z), z)
         self.scene.root.update_world()
         if self.ffa:
             alive = [m for m in self.monsters if m.combat.alive and m.dying <= 0.0]
@@ -276,6 +282,71 @@ class FreeForAllApp(CivilWarApp):
         'werewolf_captain': 'werewolf_captain.glb',
     }
 
+    def _build_terrain(self):
+        import math as _m
+        from pyglet.gl import GL_TRIANGLES, glEnable, GL_DEPTH_TEST
+        from pyglet.graphics.shader import Shader, ShaderProgram
+        from world3d.logic.terrain import (LIGHT_DIR, VERTEX_SRC, emit_row,
+                                           height_at, terrain_color)
+
+        self.terrain_seed = 20261125
+        self.terrain_scale = 0.28
+        n, step = 48, 0.9
+        ox = -step * (n - 1) * 0.5
+        oz = -step * (n - 1) * 0.5
+        hs = [0.0] * (n * n)
+        cols = [None] * (n * n)
+        for j in range(n):
+            for i in range(n):
+                x, z = ox + i * step, oz + j * step
+                hs[j * n + i] = height_at(x * self.terrain_scale,
+                                          z * self.terrain_scale,
+                                          self.terrain_seed)
+        L = LIGHT_DIR
+        for j in range(n):
+            jd, ju = max(0, j - 1), min(n - 1, j + 1)
+            for i in range(n):
+                il, ir = max(0, i - 1), min(n - 1, i + 1)
+                h = hs[j * n + i]
+                dhdx = (hs[j * n + ir] - hs[j * n + il]) / ((ir - il) * step)
+                dhdz = (hs[ju * n + i] - hs[jd * n + i]) / ((ju - jd) * step)
+                nx, ny, nz = -dhdx, 1.0, -dhdz
+                inv = 1.0 / (_m.sqrt(nx * nx + ny * ny + nz * nz) or 1.0)
+                nx, ny, nz = nx * inv, ny * inv, nz * inv
+                lam = max(nx * L[0] + ny * L[1] + nz * L[2], 0.0)
+                slope = 1.0 - ny
+                jit = ((i * 928371 + j * 123457) & 1023) / 1023.0
+                cf = terrain_color(max(0.0, h), slope, lam * 0.85, jit)
+                cols[j * n + i] = (cf[0] * 0.82, cf[1] * 0.82,
+                                   cf[2] * 0.82, 1.0)
+        pos, col = [], []
+        for j in range(n - 1):
+            emit_row(pos, col, hs, cols, n, step, ox, oz, j)
+        simple_frag = '''#version 330 core
+in vec4 v_col;
+out vec4 final_colors;
+void main() { final_colors = v_col; }'''
+        self.terrain_prog = ShaderProgram(Shader(VERTEX_SRC, 'vertex'),
+                                          Shader(simple_frag, 'fragment'))
+        self.terrain_mesh = self.terrain_prog.vertex_list(
+            len(pos) // 3, GL_TRIANGLES,
+            position=('f', pos), colors=('f', col))
+        glEnable(GL_DEPTH_TEST)
+
+    def terrain_height(self, x, z):
+        from world3d.logic.terrain import height_at
+        return height_at(x * self.terrain_scale, z * self.terrain_scale,
+                         self.terrain_seed)
+
+    def _draw_terrain(self):
+        self.terrain_prog.use()
+        self.terrain_mesh.draw(GL_TRIANGLES)
+
+    def render(self):
+        aspect = self.window.width / max(1, self.window.height)
+        self.renderer.render(self.camera, self.scene, aspect=aspect,
+                             window=self.window, pre_post=self._draw_terrain)
+
     def setup(self):
         super().setup()
         ids = list(self.FILE)
@@ -296,10 +367,16 @@ class FreeForAllApp(CivilWarApp):
             m.dying = 0.0
             m.kills = 0
             self.monsters.append(m)
-        self.camera.target = (0.0, 1.0, 0.0)
+        self._build_terrain()
+        self.floor_node.drawable.visible = False
+        for m in self.monsters:
+            x, _y, z = m.wrapper.translation
+            m.wrapper.translation = (x, self.terrain_height(x, z), z)
+            m.home = m.wrapper.translation
+        self.camera.target = (0.0, 4.0, 0.0)
         self.camera.yaw = 45.0
-        self.camera.pitch = 48.0
-        self.camera.dist = 26.0
+        self.camera.pitch = 42.0
+        self.camera.dist = 30.0
         self.scene.root.update_world(force=True)
         self._reset_ai_clips()
 

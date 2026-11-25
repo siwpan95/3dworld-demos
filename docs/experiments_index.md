@@ -7,7 +7,7 @@
 
 | 入口 | 验证什么 | 截图 | 状态 |
 |---|---|---|---|
-| `python experiments/monster_civil_war.py --ffa --shot` | **30 只独立实例**自由混战；最近敌人索敌、攻击、死亡、击杀 +1SP | `docs/monster_ffa.png` | 主路径，本机约 32–42fps |
+| `python experiments/monster_civil_war.py --ffa --shot` | **30 只独立实例 + 高度场地形**自由混战；最近敌人索敌、贴地、攻击、击杀 +1SP | `docs/monster_ffa.png` | 主路径，本机约 21–23fps |
 | `python experiments/monster_civil_war.py --boss --shot` | Boss 1v6；160HP/AC17/+9/单攻 | `docs/monster_boss_vs_six.png` | 平衡台 |
 | `python experiments/civil_war_sim.py --matches 200` | 固定 seed 批量：胜率/TTK/残血；装备差距 | 无（CLI） | 平衡验证 |
 
@@ -25,6 +25,7 @@
 |---|---|---|
 | `python experiments/gltfward.py`（或 `monster_spike.py`） | glTF 每实例动画、独立 skin | `docs/monster_spike.png` |
 | `python experiments/cave_walk_spike.py` | 3D 洞穴、体素碰撞、跟随相机、3D FOV | `docs/cave_walk_spike.png` |
+| `python experiments/monster_civil_war.py --ffa` | 高度场地形 + 30 实例贴地；地形绘制/贴地成本 | `docs/monster_ffa.png` |
 | `python experiments/neural_triptych.py` | 神经 SR / 纹理降噪 / 阴影降噪 PSNR+耗时 | `docs/neural_triptych.png` |
 | `python experiments/monster_spike.py --neural --shot` | 神经材质进 B 场景（SR 地面/降噪背墙/阴影贴片） | `docs/monster_spike_neural.png` |
 
