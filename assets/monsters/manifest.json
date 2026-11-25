@@ -1,0 +1,153 @@
+{
+  "schema": 1,
+  "updated": "2026-11-25",
+  "cache": "assets/monsters/cache",
+  "sources": {
+    "gobkit": {
+      "license": "CC0-1.0",
+      "manifest": "https://gobkit.com/api/free",
+      "note": "Gobkit Free：429 个 GLB / 41 包；CC0 1.0，可商用、免署名；URL 以官方 manifest 的 models[].url 为准。"
+    },
+    "kaykit": {
+      "license": "CC0-1.0",
+      "pack_url": "https://kaylousberg.com/game-assets/characters-skeletons",
+      "zip_sha256": "2e3e1107009fcb1ff4b2bccfe91c7e823264e267f20124438916f21a2d6b8e6f",
+      "mode": "manual_zip",
+      "note": "KayKit Skeletons：CC0；官方 ZIP 6.35 MiB，解压后把 GLB 放到 cache/kaykit_skeletons/；不要提交原始 ZIP。"
+    }
+  },
+  "monsters": [
+    {
+      "id": "minion_a01",
+      "name": "Minion A-1",
+      "file": "minion_a01.glb",
+      "tier": "minion",
+      "role": "swarm",
+      "source": "gobkit",
+      "url": "https://gobkit.com/freebies/minion/minion-a01.glb",
+      "sha256": "f88da4466f67329d8de56e33d6344e68153b60cf9a4d60b7f1bdb6bf80b24935",
+      "bytes": 188700,
+      "clips": ["idle", "attack", "dead"]
+    },
+    {
+      "id": "minion_b01",
+      "name": "Minion B-1",
+      "file": "minion_b01.glb",
+      "tier": "minion",
+      "role": "swarm",
+      "source": "gobkit",
+      "url": "https://gobkit.com/freebies/minion/minion-b01.glb",
+      "sha256": "2700ce32bef48c2910a79c2f00e474809cd20ed1e4083947de0c4b7853fbd87d",
+      "bytes": 192392,
+      "clips": ["idle", "attack", "dead"]
+    },
+    {
+      "id": "minion_c01",
+      "name": "Minion C-1",
+      "file": "minion_c01.glb",
+      "tier": "minion",
+      "role": "swarm",
+      "source": "gobkit",
+      "url": "https://gobkit.com/freebies/minion/minion-c01.glb",
+      "sha256": "6f01e53e55b067b79710ccfbdf84ab9de6587638db599e65a02711ef85ca6130",
+      "bytes": 169072,
+      "clips": ["idle", "attack", "dead"]
+    },
+    {
+      "id": "orc_legionary",
+      "name": "Orc Legionary",
+      "file": "orc_legionary.glb",
+      "tier": "bruiser",
+      "role": "melee",
+      "source": "gobkit",
+      "url": "https://gobkit.com/freebies/human006/OrcLegionary.glb",
+      "sha256": "f42b48dc0f8c41abe62303a4b734c578c4f0329cad495e6260db48b7b1f22d6f",
+      "bytes": 481520,
+      "clips": ["Idle", "Walk", "Run", "Death", "Hit", "Attack", "Special"]
+    },
+    {
+      "id": "orc_archer",
+      "name": "Orc Legion Archer",
+      "file": "orc_archer.glb",
+      "tier": "bruiser",
+      "role": "ranged",
+      "source": "gobkit",
+      "url": "https://gobkit.com/freebies/human006/OrcLegionArcher.glb",
+      "sha256": "a18acd7e7826371fe2f9097a9065ca572bbfaf1846e437eab734c73c47bcd11c",
+      "bytes": 514468,
+      "clips": ["Idle", "Walk", "Run", "Death", "Hit", "Attack", "Special"]
+    },
+    {
+      "id": "orc_shaman",
+      "name": "Orc War Shaman",
+      "file": "orc_shaman.glb",
+      "tier": "bruiser",
+      "role": "caster",
+      "source": "gobkit",
+      "url": "https://gobkit.com/freebies/human006/OrcWarShaman.glb",
+      "sha256": "2207f828b02446620e98e8ef537f0e483ed776dcfb31860d0835932c660b9a4c",
+      "bytes": 594324,
+      "clips": ["Idle", "Walk", "Run", "Death", "Hit", "Attack", "Special"]
+    },
+    {
+      "id": "orc_champion",
+      "name": "Orc Warband Champion",
+      "file": "orc_champion.glb",
+      "tier": "elite",
+      "role": "boss",
+      "source": "gobkit",
+      "url": "https://gobkit.com/freebies/human006/OrcWarbandChampion.glb",
+      "sha256": "49ac8067f6d156ba38781fdc57e2d0cabf907130c57f487394abf829fa2fb3e2",
+      "bytes": 542276,
+      "clips": ["Idle", "Walk", "Run", "Death", "Hit", "Attack", "Special"]
+    },
+    {
+      "id": "tomb_mummy",
+      "name": "Tomb Mummy",
+      "file": "tomb_mummy.glb",
+      "tier": "undead",
+      "role": "melee",
+      "source": "gobkit",
+      "url": "https://gobkit.com/freebies/human011/TombMummy.glb",
+      "sha256": "fff62e73e1635237926e81060861d5bf2e4a0737d5af6249b4dfd56065b45748",
+      "bytes": 559852,
+      "clips": ["Idle", "Walk", "Run", "Death", "Hit", "Attack", "Special"]
+    },
+    {
+      "id": "stitched_brute",
+      "name": "Stitched Brute",
+      "file": "stitched_brute.glb",
+      "tier": "undead",
+      "role": "tank",
+      "source": "gobkit",
+      "url": "https://gobkit.com/freebies/human011/StitchedBrute.glb",
+      "sha256": "8f940a34c362ab940100a39e4e576e242d3c855cc4b5e6e21bcbb5c393efac0a",
+      "bytes": 400120,
+      "clips": ["Idle", "Walk", "Run", "Death", "Hit", "Attack", "Special"]
+    },
+    {
+      "id": "werewolf_captain",
+      "name": "Werewolf Captain",
+      "file": "werewolf_captain.glb",
+      "tier": "undead",
+      "role": "assassin",
+      "source": "gobkit",
+      "url": "https://gobkit.com/freebies/human011/WerewolfCaptain.glb",
+      "sha256": "e8765967d5b47cf064611529bb14799e3ad68094d5c53ef3b16ffcf2f64cbf1c",
+      "bytes": 531104,
+      "clips": ["Idle", "Walk", "Run", "Death", "Hit", "Attack", "Special"]
+    },
+    {
+      "id": "night_witch",
+      "name": "Night Witch",
+      "file": "night_witch.glb",
+      "tier": "undead",
+      "role": "caster",
+      "source": "gobkit",
+      "url": "https://gobkit.com/freebies/human011/NightWitch.glb",
+      "sha256": "0138b80275b91f23e36e2301b09337e9819af7c40a541b83037385d3312e6e6f",
+      "bytes": 335388,
+      "clips": ["Idle", "Walk", "Run", "Death", "Hit", "Attack", "Special"]
+    }
+  ]
+}

@@ -33,3 +33,6 @@ BrogueCE-*.zip
 
 # 视频项目产物（可再生物，不入库）：成片 MP4 与逐帧中间件
 film/out/
+
+# B 档怪物 GLB 缓存：由 scripts/fetch_monsters.py 按 manifest 下载，原始资产不入库
+assets/monsters/cache/
