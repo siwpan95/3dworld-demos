@@ -12,6 +12,7 @@ scene/node_map/skin/animator；不用共享 skin 的偷懒做法。
     python experiments/monster_spike.py --shot       # 抓一张到 docs/monster_spike.png
     python experiments/monster_spike.py --neural     # 神经材质版（需 torch 权重）
     python experiments/monster_spike.py --fight      # 自动攻击（截图/冒烟用）
+    python experiments/monster_spike.py --wave 3 --fight --shot  # 精英 Boss
 
 ``--neural`` 用 marble 权重：地面是神经 SR 纹理、背墙是神经降噪纹理、
 地面阴影贴片是神经阴影降噪；HUD 报对应 PSNR/耗时。普通模式不依赖 torch。
@@ -39,7 +40,8 @@ from world3d.engine.renderer import Renderer
 from world3d.engine.scene import Node, Scene
 from world3d.engine.shaders import get
 from world3d.engine.skin import make_skin_from_gltf
-from world3d.logic.trpg_combat import Combatant, LootRoller, make_monster, resolve_attack
+from world3d.logic.trpg_combat import (Combatant, LootRoller, make_boss,
+                                       make_monster, resolve_attack)
 DEMOS_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(DEMOS_ROOT, 'assets', 'monsters', 'cache')
 SHOTS = ((4.0, 'docs/monster_spike.png'),)
@@ -86,6 +88,7 @@ class Monster:
         self.animator = GLTFAnimator(self.gltf, nmap)
         self.animator.set_clip(clip)
         self.animator.update(0.0)
+        self.base_scale = (1.0, 1.0, 1.0)
         self.wrapper = Node(name=mid, translation=pos)
         self.wrapper.add(self.scene.root)
         scene_root.add(self.wrapper)
@@ -94,7 +97,8 @@ class Monster:
         h = self._local_height(pending)
         if h > 1e-6:
             s = 2.4 / h
-            self.wrapper.scale = (s, s, s)
+            self.base_scale = (s, s, s)
+            self.wrapper.scale = self.base_scale
             self.wrapper.mark_dirty()
 
     @staticmethod
@@ -138,7 +142,7 @@ class Monster:
 
 class MonsterSpikeApp(EngineApp):
     TITLE = 'monster spike · 6 GLTF monsters / independent clips'
-    HELP = ('1-6 select  F attack  N next wave  [ ] clip  R reset  '
+    HELP = ('1-6 select  F attack  N wave  K/L skill  [ ] clip  R reset  '
             'SPACE pause  drag orbit  wheel zoom  ESC quit')
     SHOTS = SHOTS
 
@@ -180,6 +184,9 @@ class MonsterSpikeApp(EngineApp):
         self.auto_fight = bool(os.environ.get('RIFT_FIGHT'))
         self.fight_t = 0.0
         self.neural_note = ''
+        start_wave = max(1, min(self.max_waves, int(os.environ.get('RIFT_WAVE', '1'))))
+        for _ in range(start_wave - 1):
+            self._next_wave()
         if os.environ.get('RIFT_NEURAL'):
             self._apply_neural_materials()
 
@@ -282,6 +289,7 @@ class MonsterSpikeApp(EngineApp):
             self.last_hit = f'未命中 {m.combat.name}（d20={out["roll"]}）'
         if not m.combat.alive:
             m.set_visible(False)
+            self.player.gain_skill_point(1)
             drop = self.loot.drop(1)
             if drop:
                 item, n, rarity, affixes = drop[0]
@@ -301,10 +309,24 @@ class MonsterSpikeApp(EngineApp):
         self.player.hp = self.player.max_hp
         self.last_hit = ''
         self.last_drop = ''
+        boss_wave = (self.wave == self.max_waves)
         for m in self.monsters:
-            m.combat = make_monster(m.id, self.wave)
-            m.set_visible(True)
+            m.wrapper.scale = m.base_scale
+            if boss_wave:
+                is_boss = (m.id == 'orc_champion')
+                m.set_visible(is_boss)
+                if is_boss:
+                    m.combat = make_boss()
+                    m.wrapper.scale = tuple(v * 1.35 for v in m.base_scale)
+                else:
+                    m.combat = make_monster(m.id, self.wave)
+            else:
+                m.set_visible(True)
+                m.combat = make_monster(m.id, self.wave)
             m.reset()
+        if boss_wave:
+            self.selected = next(i for i, m in enumerate(self.monsters)
+                                 if m.id == 'orc_champion')
 
     def update(self, dt):
         if self.paused:
@@ -335,6 +357,12 @@ class MonsterSpikeApp(EngineApp):
             return None
         if symbol == key.N:
             self._next_wave()
+            return None
+        if symbol == key.K and self.player.spend_skill('power'):
+            self.last_hit = '技能点 → 攻击 +1'
+            return None
+        if symbol == key.L and self.player.spend_skill('precision'):
+            self.last_hit = '技能点 → 伤害 +1'
             return None
         if key._1 <= symbol <= key._6:
             self.selected = min(5, symbol - key._1)
@@ -372,8 +400,9 @@ class MonsterSpikeApp(EngineApp):
         hp = f'{m.combat.hp}/{m.combat.max_hp}'
         drop = (' | drop ' + self.last_drop) if self.last_drop else ''
         p = self.player
-        return (f'W{self.wave}/{self.max_waves} {m.id} HP{hp} '
-                f'ATK+{p.attack_bonus} DMG+{p.damage_bonus} {state}'
+        boss = ' BOSS' if self.wave == self.max_waves else ''
+        return (f'W{self.wave}/{self.max_waves}{boss} {m.id} HP{hp} '
+                f'ATK+{p.attack_bonus} DMG+{p.damage_bonus} SP{p.skill_points} {state}'
                 f' | {self.last_hit or "F 攻击"}{drop}' + note)
 
 
@@ -385,6 +414,12 @@ def main(argv=None):
     if '--fight' in argv:
         os.environ['RIFT_FIGHT'] = '1'
         argv.remove('--fight')
+    if '--wave' in argv:
+        i = argv.index('--wave')
+        if i + 1 >= len(argv):
+            raise SystemExit('--wave needs 1..3')
+        os.environ['RIFT_WAVE'] = argv[i + 1]
+        del argv[i:i + 2]
     if '--weights-dir' in argv:
         i = argv.index('--weights-dir')
         if i + 1 >= len(argv):
