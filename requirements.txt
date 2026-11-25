@@ -39,7 +39,10 @@
 #    只能装到 0.6.x，与引擎现状脱节。0.7.3 已在 PyPI 实测可装。
 # ⚠️ 2026-11-22 下限抬到 0.7.6：引擎新增 world3d.presentation.film
 #    （声明式成片剪辑 film.html + overrides），成片层可复用；演示代码无需改动。
-3dworld>=0.7.6,<0.8
+# ⚠️ 2026-11-25 上限从 <0.8 抬到 <1.0（下限抬到 0.9.7）：引擎 0.9.7 发版带来
+#    world3d/anim/contact_ik.py（接触约束双足 IK，contactward 消费）；旧上限会把
+#    新 clone 锁在 0.7.x，导致该 demo 直接 ModuleNotFoundError。
+3dworld>=0.9.7,<1.0
 
 # ② 可选增强：examples/scene_walker.py 的马尔可夫演出变体（纯标准库实现）
 #    不装的话 scene_walker 只是没有发光变体，其余功能照常（ImportError 已兜住）
