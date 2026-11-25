@@ -10,6 +10,10 @@ scene/node_map/skin/animator；不用共享 skin 的偷懒做法。
     python experiments/monster_spike.py              # 交互
     python experiments/monster_spike.py --smoke 3    # 冒烟
     python experiments/monster_spike.py --shot       # 抓一张到 docs/monster_spike.png
+    python experiments/monster_spike.py --neural     # 神经材质版（需 torch 权重）
+
+``--neural`` 用 marble 权重：地面是神经 SR 纹理、背墙是神经降噪纹理、
+地面阴影贴片是神经阴影降噪；HUD 报对应 PSNR/耗时。普通模式不依赖 torch。
 
 资产来自 ``assets/monsters/cache/``；缺失时先跑
 ``python scripts/fetch_monsters.py``。
@@ -148,13 +152,102 @@ class MonsterSpikeApp(EngineApp):
         floor_mat = Material(name='spike_floor', base_color=(0.16, 0.18, 0.21),
                              roughness=0.92, metallic=0.0)
         floor = Mesh(plane(40.0, 24.0, segs=1), get('pbr'), floor_mat)
-        self.scene.add(Node('floor', drawable=floor))
+        self.floor_node = self.scene.add(Node('floor', drawable=floor))
 
         self.camera = OrbitCamera(target=(0.0, 1.2, 0.0), yaw=90.0, pitch=10.0,
                                   dist=15.0, dist_range=(8.0, 45.0),
                                   fov=55.0, far=300.0)
         self.selected = 0
         self.paused = False
+        self.neural_note = ''
+        if os.environ.get('RIFT_NEURAL'):
+            self._apply_neural_materials()
+
+    def _apply_neural_materials(self):
+        """把 SR / 纹理降噪 / 阴影降噪贴进 B 场景材质；权重缺失直接报错。"""
+        import numpy as np
+        from world3d.engine import neural_denoise, neural_shadow, neural_sr
+        from world3d.engine.proctex import make_marble
+        from world3d.engine.texture import from_pixels
+
+        wd = os.environ.get('NEURAL_WEIGHTS_DIR', 'E:/torch_home/world3d')
+        paths = {
+            'sr': os.path.join(wd, 'neural_sr_marble.pt'),
+            'den': os.path.join(wd, 'neural_denoise_marble.pt'),
+            'shadow': os.path.join(wd, 'neural_shadow_terrain.pt'),
+        }
+        missing = [p for p in paths.values() if not os.path.isfile(p)]
+        if missing:
+            raise SystemExit('[monster_spike --neural] 缺权重:\n  '
+                             + '\n  '.join(missing))
+
+        def psnr_rgba(a, b):
+            aa = np.frombuffer(a, np.uint8).astype(np.float32).reshape(-1, 4)[:, :3] / 255.0
+            bb = np.frombuffer(b, np.uint8).astype(np.float32).reshape(-1, 4)[:, :3] / 255.0
+            mse = float(((aa - bb) ** 2).mean())
+            return 99.0 if mse <= 1e-12 else 10.0 * np.log10(1.0 / mse)
+
+        def psnr_arr(a, b):
+            mse = float(((a - b) ** 2).mean())
+            return 99.0 if mse <= 1e-12 else 10.0 * np.log10(1.0 / mse)
+
+        def bicubic_up(rgba, w, h):
+            import torch
+            import torch.nn.functional as F
+            arr = np.frombuffer(rgba, np.uint8).reshape(h, w, 4).astype(np.float32) / 255.0
+            t = torch.from_numpy(arr[:, :, :3].transpose(2, 0, 1).copy()).unsqueeze(0)
+            y = F.interpolate(t, scale_factor=2, mode='bicubic', align_corners=False)
+            rgb = y.clamp(0, 1).mul(255).round().to(torch.uint8).squeeze(0).permute(1, 2, 0).numpy()
+            a = torch.from_numpy(arr[:, :, 3:4].transpose(2, 0, 1).copy()).unsqueeze(0)
+            al = F.interpolate(a, scale_factor=2, mode='bilinear', align_corners=False)
+            alpha = al.clamp(0, 1).mul(255).round().to(torch.uint8).squeeze(0).permute(1, 2, 0).numpy()
+            return np.concatenate([rgb, alpha], axis=2).tobytes()
+
+        # 地面：HR rock -> 48 LR -> bicubic/神经 SR -> 96 base_tex
+        hr = make_marble(size=96, seed=7)['base']
+        lr = neural_sr.degrade(hr, scale=2)
+        bic = bicubic_up(lr, 48, 48)
+        sr, sr_st = neural_sr.upscale(lr, width=48, height=48, scale=2,
+                                      weights=paths['sr'])
+        self.floor_node.drawable.material = Material(
+            name='neural_floor', base_tex=from_pixels(96, 96, sr, 'base'),
+            base_color=(1.0, 1.0, 1.0), roughness=0.88, metallic=0.0)
+
+        # 背墙：clean rock -> 加噪 -> 神经降噪
+        clean = make_marble(size=96, seed=8)['base']
+        noisy = neural_denoise.add_noise(clean, sigma=25.0, seed=7)
+        den, den_st = neural_denoise.denoise(noisy, width=96, height=96,
+                                             sigma=25.0, weights=paths['den'])
+        wall_mat = Material(name='neural_wall',
+                            base_tex=from_pixels(96, 96, den, 'base'),
+                            base_color=(1.0, 1.0, 1.0), roughness=0.9,
+                            double_sided=True)
+        wall = Mesh(plane(30.0, 8.0, segs=1), get('pbr'), wall_mat)
+        self.scene.add(Node('neural_wall', translation=(0.0, 4.0, -4.0),
+                            rotation=(0.70710678, 0.70710678, 0.0, 0.0),
+                            drawable=wall))
+
+        # 地面阴影贴片：单射线硬阴影 -> 神经降噪 -> 黑底 alpha 贴图
+        s_clean, s_noisy = neural_shadow.shadow_pair(size=48, seed=7, rays=6, steps=28)
+        s_den, sh_st = neural_shadow.denoise_shadow(s_noisy, weights=paths['shadow'])
+        alpha = (np.clip(s_den, 0, 1) * 220).astype(np.uint8)
+        zero = np.zeros_like(alpha)
+        rgba = np.stack([zero, zero, zero, alpha], axis=2).tobytes()
+        decal_mat = Material(name='neural_shadow_decal',
+                             base_tex=from_pixels(48, 48, rgba, 'base'),
+                             base_color=(0.0, 0.0, 0.0), roughness=1.0,
+                             alpha_mode='BLEND', alpha=1.0)
+        decal = Mesh(plane(12.0, 8.0, segs=1), get('pbr'), decal_mat)
+        self.scene.add(Node('neural_shadow', translation=(0.0, 0.02, 0.0),
+                            drawable=decal))
+
+        self.neural_note = ('SR %.1f->%.1f %.0fms | DEN %.1f->%.1f %.0fms | '
+                            'SH %.1f->%.1f %.0fms' % (
+                                psnr_rgba(bic, hr), psnr_rgba(sr, hr), sr_st['last_ms'],
+                                psnr_rgba(noisy, clean), psnr_rgba(den, clean),
+                                den_st['last_ms'],
+                                psnr_arr(s_noisy, s_clean), psnr_arr(s_den, s_clean),
+                                sh_st['last_ms']))
 
     def update(self, dt):
         if self.paused:
@@ -200,16 +293,25 @@ class MonsterSpikeApp(EngineApp):
         self.camera.zoom(scroll_y)
 
     def status_text(self):
-        bits = []
-        for i, m in enumerate(self.monsters):
-            name = m.animator.clip_names[m.animator.clip_i] if m.animator.clips else '-'
-            mark = '*' if i == self.selected else ' '
-            bits.append(f'{mark}{m.id}:{name} t={m.animator.t:.2f}')
+        m = self.monsters[self.selected]
+        name = m.animator.clip_names[m.animator.clip_i] if m.animator.clips else '-'
         state = 'paused' if self.paused else f'{self.fps:.0f}fps'
-        return '  '.join(bits) + f'  | {state}'
+        note = ('  | ' + self.neural_note) if self.neural_note else ''
+        return (f'6 GLTF · sel {m.id}:{name} t={m.animator.t:.2f} · {state}'
+                + note)
 
 
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if '--neural' in argv:
+        os.environ['RIFT_NEURAL'] = '1'
+        argv.remove('--neural')
+    if '--weights-dir' in argv:
+        i = argv.index('--weights-dir')
+        if i + 1 >= len(argv):
+            raise SystemExit('--weights-dir needs a directory')
+        os.environ['NEURAL_WEIGHTS_DIR'] = os.path.abspath(argv[i + 1])
+        del argv[i:i + 2]
     return run(MonsterSpikeApp, argv)
 
 
