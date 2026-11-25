@@ -85,3 +85,17 @@
 4. **M4 种子回放 + 性能**：`--bench` 达标，录像对账。
 
 **明确不做**：26 层、完整技能树、联机、最终美术、全量 68 demo 回归（新增全跑 + 抽查 5 条）。
+
+
+## 6. 当前进度（2026-11-25）
+
+| 优先级 | 内容 | 状态 |
+|---|---|---|
+| P0 | `assets/monsters/manifest.json` + `scripts/fetch_monsters.py`；11 只 Gobkit GLB 全部下载并通过 `GLTF.load` | ✅ 已入仓 |
+| P1 | `logic/dda.py` + `logic/fov3d.py`；复用 blockworld 3D DDA；8 项断言，r8≈14.2ms / r12≈86.7ms | ✅ 已入仓 |
+| P2 | `logic/pathing3d.py`；26 邻接 + 3D 防斜穿；8 项断言，洞穴寻路≈15.9ms | ✅ 已入仓 |
+| P3 | GLTF 怪物每实例 skin/clip + 等距相机 + 体素碰撞 | ⏳ 下一步 |
+| P4 | 三条神经能力进 B demo（阴影降噪/纹理超分/纹理降噪） | ⏳ |
+| P5 | 战斗/掉落/波次竖切 + TRPG 适配 | ⏳ |
+
+> 引擎侧 P1/P2 属于 **0.9.9 未发版**（当前 PyPI 最新仍是 0.9.8）。
