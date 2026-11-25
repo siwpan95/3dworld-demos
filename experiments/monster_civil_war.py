@@ -222,7 +222,7 @@ class CivilWarApp(MonsterSpikeApp):
                 else:
                     m.combat = make_monster(m.id, 1)
                     m.wrapper.scale = m.base_scale
-                m.wrapper.translation = HOME[m.id]
+                m.wrapper.translation = getattr(m, 'home', HOME.get(m.id, (0.0, 0.0, 0.0)))
                 m.attack_cd = 0.0
                 m.dying = 0.0
                 m.kills = 0
@@ -240,7 +240,7 @@ class CivilWarApp(MonsterSpikeApp):
         win = f' WIN={self.winner}' if self.winner else ''
         if self.ffa:
             alive = [m for m in self.monsters if m.combat.alive and m.dying <= 0.0]
-            return f'FFA alive {len(alive)}/6  {state}{win} | {last}'
+            return f'FFA alive {len(alive)}/{len(self.monsters)}  {state}{win} | {last}'
         a, b = self._alive('A'), self._alive('B')
         hp_a = sum(m.combat.hp for m in a)
         hp_b = sum(m.combat.hp for m in b)
@@ -255,8 +255,43 @@ class BossVsSixApp(CivilWarApp):
 
 
 class FreeForAllApp(CivilWarApp):
-    TITLE = 'monster free-for-all · 6-way auto battle'
+    TITLE = 'monster free-for-all · 30-way auto battle'
     SHOTS = ((6.0, 'docs/monster_ffa.png'),)
+
+    FILE = {
+        'orc_legionary': 'orc_legionary.glb',
+        'orc_archer': 'orc_archer.glb',
+        'orc_shaman': 'orc_shaman.glb',
+        'orc_champion': 'orc_champion.glb',
+        'tomb_mummy': 'tomb_mummy.glb',
+        'werewolf_captain': 'werewolf_captain.glb',
+    }
+
+    def setup(self):
+        super().setup()
+        ids = list(self.FILE)
+        # 内圈 6 + 外圈 18：同模型独立实例，肉眼可见的密度
+        positions = [(math.cos(i * math.tau / 6) * 4.2,
+                      math.sin(i * math.tau / 6) * 4.2) for i in range(6)]
+        positions += [(math.cos(i * math.tau / 18) * 8.5,
+                       math.sin(i * math.tau / 18) * 8.5) for i in range(18)]
+        for i, (x, z) in enumerate(positions):
+            mid = ids[i % len(ids)]
+            m = Monster(mid, self.FILE[mid], 'Idle', (x, 0.0, z),
+                        self.env, self.scene.root)
+            m.home = (x, 0.0, z)
+            m.team = f'F{i}'
+            m.ai_state = ''
+            m.attack_cd = 0.0
+            m.dying = 0.0
+            m.kills = 0
+            self.monsters.append(m)
+        self.camera.target = (0.0, 1.0, 0.0)
+        self.camera.yaw = 45.0
+        self.camera.pitch = 48.0
+        self.camera.dist = 26.0
+        self.scene.root.update_world(force=True)
+        self._reset_ai_clips()
 
 
 def main(argv=None):

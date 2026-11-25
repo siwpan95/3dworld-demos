@@ -96,7 +96,7 @@
 | P2 | `logic/pathing3d.py`；26 邻接 + 3D 防斜穿；8 项断言，洞穴寻路≈15.9ms | ✅ 已入仓 |
 | P3 | 每实例 clip ✅ + 6 怪同屏 spike ✅（`docs/monster_spike.png`）+ 洞穴行走 spike ✅（`docs/cave_walk_spike.png`：跟随相机 + 球体碰撞 + FOV HUD） | ✅ 完成 |
 | P4 | 三条神经能力对照 ✅（`docs/neural_triptych.png`）+ B 场景材质接入 ✅（`docs/monster_spike_neural.png`：SR 地面 / 降噪背墙 / 阴影贴片） | ✅ 完成 |
-| P5 | 玩家路径冻结；怪物 6-way FFA 主验证 ✅；幸存者实验自动到 600s Boss（621s 阵亡）；不发版 | ⏸ 验证态 |
+| P5 | 玩家路径冻结；30-way FFA 主验证 ✅（32fps）；幸存者实验到 600s Boss；不发版 | ⏸ 验证态 |
 
 > 引擎侧 P1/P2 已发 **0.9.9**；`gltf_anim` 属于 **0.9.10 未发版**（PyPI 最新 0.9.9）。
 > P3 的 6 怪同屏 spike：`experiments/monster_spike.py`，截图 `docs/monster_spike.png`。
@@ -109,4 +109,4 @@
 > P5 的平衡台：`experiments/civil_war_sim.py --matches 200`；裸装 A42.5/B57.5，A+1dmg 70.0%，B+2dmg 5.5%。
 > P5 的 Boss 1v6：`experiments/monster_civil_war.py --boss --shot`；300 场约 Boss 56% / 六怪 43%。`docs/monster_boss_vs_six.png`。
 > P5 玩家路径：`experiments/riftward_play.py` / `riftward_survivors.py` 保留为实验，不再投入内容；幸存者自动跑到 600s Boss 出生、621s 阵亡。
-> P5 主验证：`experiments/monster_civil_war.py --ffa`（6 怪自由大乱斗），截图 `docs/monster_ffa.png`。
+> P5 主验证：`experiments/monster_civil_war.py --ffa`（30 只独立实例自由大乱斗），截图 `docs/monster_ffa.png`；本机 1280×720 约 32fps。
