@@ -11,6 +11,7 @@ scene/node_map/skin/animator；不用共享 skin 的偷懒做法。
     python experiments/monster_spike.py --smoke 3    # 冒烟
     python experiments/monster_spike.py --shot       # 抓一张到 docs/monster_spike.png
     python experiments/monster_spike.py --neural     # 神经材质版（需 torch 权重）
+    python experiments/monster_spike.py --fight      # 自动攻击（截图/冒烟用）
 
 ``--neural`` 用 marble 权重：地面是神经 SR 纹理、背墙是神经降噪纹理、
 地面阴影贴片是神经阴影降噪；HUD 报对应 PSNR/耗时。普通模式不依赖 torch。
@@ -21,6 +22,7 @@ scene/node_map/skin/animator；不用共享 skin 的偷懒做法。
 from __future__ import annotations
 
 import os
+import random
 import sys
 
 import pyglet
@@ -37,9 +39,10 @@ from world3d.engine.renderer import Renderer
 from world3d.engine.scene import Node, Scene
 from world3d.engine.shaders import get
 from world3d.engine.skin import make_skin_from_gltf
+from world3d.logic.trpg_combat import Combatant, LootRoller, make_monster, resolve_attack
 DEMOS_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(DEMOS_ROOT, 'assets', 'monsters', 'cache')
-SHOTS = ((2.2, 'docs/monster_spike.png'),)
+SHOTS = ((4.0, 'docs/monster_spike.png'),)
 
 # id / file / 初始 clip / 站位（6 只，3×2）
 ROSTER = (
@@ -78,6 +81,7 @@ class Monster:
             node.drawable = m
             self.meshes.append(m)
         self.tri = sum(m.data.triangle_count for m in self.meshes)
+        self.combat = make_monster(mid)
         self.scene.invalidate()
         self.animator = GLTFAnimator(self.gltf, nmap)
         self.animator.set_clip(clip)
@@ -125,11 +129,17 @@ class Monster:
         self.animator.restore_bind()
         self.animator.apply()
 
+    def set_visible(self, visible):
+        """Scene.drawables 只检查 drawable 节点自身，父 wrapper 隐藏不算。"""
+        for n in self.scene.root.traverse():
+            if n.drawable is not None:
+                n.drawable.visible = bool(visible)
+
 
 class MonsterSpikeApp(EngineApp):
     TITLE = 'monster spike · 6 GLTF monsters / independent clips'
-    HELP = ('1-6 select  [ ] clip  R reset  SPACE pause  '
-            'drag orbit  wheel zoom  ESC quit')
+    HELP = ('1-6 select  F attack  N next wave  [ ] clip  R reset  '
+            'SPACE pause  drag orbit  wheel zoom  ESC quit')
     SHOTS = SHOTS
 
     def setup(self):
@@ -159,6 +169,15 @@ class MonsterSpikeApp(EngineApp):
                                   fov=55.0, far=300.0)
         self.selected = 0
         self.paused = False
+        self.wave = 1
+        self.player = None
+        self.combat_rng = random.Random(20261125)
+        self.loot = LootRoller(seed=20261125)
+        self.last_hit = ''
+        self.last_drop = ''
+        self.player = Combatant('player', 40, 14, 5, '长剑')
+        self.auto_fight = bool(os.environ.get('RIFT_FIGHT'))
+        self.fight_t = 0.0
         self.neural_note = ''
         if os.environ.get('RIFT_NEURAL'):
             self._apply_neural_materials()
@@ -249,12 +268,51 @@ class MonsterSpikeApp(EngineApp):
                                 psnr_arr(s_noisy, s_clean), psnr_arr(s_den, s_clean),
                                 sh_st['last_ms']))
 
+    def _attack(self):
+        m = self.monsters[self.selected]
+        if not m.combat.alive:
+            self.last_hit = f'{m.combat.name} 已倒下'
+            return
+        out = resolve_attack(self.player, m.combat, self.combat_rng)
+        if out['hit']:
+            tag = '暴击' if out['crit'] else '命中'
+            self.last_hit = f'{tag} {out["damage"]} → {m.combat.name} HP {out["hp"]}'
+        else:
+            self.last_hit = f'未命中 {m.combat.name}（d20={out["roll"]}）'
+        if not m.combat.alive:
+            m.set_visible(False)
+            drop = self.loot.drop(1)
+            if drop:
+                item, n, rarity, affixes = drop[0]
+                self.last_drop = f'{item} x{n} [{rarity}] {",".join(affixes) or "-"}'
+
+
+    def _next_wave(self):
+        self.wave += 1
+        self.player.hp = self.player.max_hp
+        self.last_hit = ''
+        self.last_drop = ''
+        for m in self.monsters:
+            m.combat.hp = m.combat.max_hp
+            m.set_visible(True)
+            m.reset()
+
     def update(self, dt):
         if self.paused:
             return
         for m in self.monsters:
             m.update(dt)
         self.scene.root.update_world()
+        if self.auto_fight:
+            self.fight_t += dt
+            if self.fight_t >= 0.30:
+                self.fight_t = 0.0
+                self._attack()
+                if not self.monsters[self.selected].combat.alive:
+                    for i, mm in enumerate(self.monsters):
+                        if mm.combat.alive:
+                            self.selected = i
+                            break
 
     def render(self):
         aspect = self.window.width / max(1, self.window.height)
@@ -263,6 +321,12 @@ class MonsterSpikeApp(EngineApp):
 
     def on_key(self, symbol, modifiers):
         key = pyglet.window.key
+        if symbol == key.F:
+            self._attack()
+            return None
+        if symbol == key.N:
+            self._next_wave()
+            return None
         if key._1 <= symbol <= key._6:
             self.selected = min(5, symbol - key._1)
             return None
@@ -294,11 +358,12 @@ class MonsterSpikeApp(EngineApp):
 
     def status_text(self):
         m = self.monsters[self.selected]
-        name = m.animator.clip_names[m.animator.clip_i] if m.animator.clips else '-'
         state = 'paused' if self.paused else f'{self.fps:.0f}fps'
         note = ('  | ' + self.neural_note) if self.neural_note else ''
-        return (f'6 GLTF · sel {m.id}:{name} t={m.animator.t:.2f} · {state}'
-                + note)
+        hp = f'{m.combat.hp}/{m.combat.max_hp}'
+        drop = (' | drop ' + self.last_drop) if self.last_drop else ''
+        return (f'W{self.wave} {m.id} HP{hp} {state}'
+                f' | {self.last_hit or "F 攻击"}{drop}' + note)
 
 
 def main(argv=None):
@@ -306,6 +371,9 @@ def main(argv=None):
     if '--neural' in argv:
         os.environ['RIFT_NEURAL'] = '1'
         argv.remove('--neural')
+    if '--fight' in argv:
+        os.environ['RIFT_FIGHT'] = '1'
+        argv.remove('--fight')
     if '--weights-dir' in argv:
         i = argv.index('--weights-dir')
         if i + 1 >= len(argv):
