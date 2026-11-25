@@ -94,7 +94,7 @@
 | P0 | `assets/monsters/manifest.json` + `scripts/fetch_monsters.py`；11 只 Gobkit GLB 全部下载并通过 `GLTF.load` | ✅ 已入仓 |
 | P1 | `logic/dda.py` + `logic/fov3d.py`；复用 blockworld 3D DDA；8 项断言，r8≈14.2ms / r12≈86.7ms | ✅ 已入仓 |
 | P2 | `logic/pathing3d.py`；26 邻接 + 3D 防斜穿；8 项断言，洞穴寻路≈15.9ms | ✅ 已入仓 |
-| P3 | GLTF 每实例 clip 播放器 ✅；6 怪同屏 spike ✅（`docs/monster_spike.png`）；静态等距相机 ✅；玩家跟随/体素碰撞 ⏳ | 进行中 |
+| P3 | 每实例 clip ✅ + 6 怪同屏 spike ✅（`docs/monster_spike.png`）+ 静态等距相机 ✅ + 体素碰撞/滑动 ✅；玩家跟随相机 ⏳ | 基本完成 |
 | P4 | 三条神经能力进 B demo（阴影降噪/纹理超分/纹理降噪） | ⏳ |
 | P5 | 战斗/掉落/波次竖切 + TRPG 适配 | ⏳ |
 
