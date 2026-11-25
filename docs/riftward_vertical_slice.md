@@ -96,7 +96,7 @@
 | P2 | `logic/pathing3d.py`；26 邻接 + 3D 防斜穿；8 项断言，洞穴寻路≈15.9ms | ✅ 已入仓 |
 | P3 | 每实例 clip ✅ + 6 怪同屏 spike ✅（`docs/monster_spike.png`）+ 洞穴行走 spike ✅（`docs/cave_walk_spike.png`：跟随相机 + 球体碰撞 + FOV HUD） | ✅ 完成 |
 | P4 | 三条神经能力对照 ✅（`docs/neural_triptych.png`）+ B 场景材质接入 ✅（`docs/monster_spike_neural.png`：SR 地面 / 降噪背墙 / 阴影贴片） | ✅ 完成 |
-| P5 | TRPG 战斗适配 ✅（d20/AC/武器骰）+ `loot_core` 掉落 ✅ + 波次 `N` ✅；完整竖切/技能树 ⏳ | 进行中 |
+| P5 | TRPG 战斗 ✅ + `loot_core` 掉落 ✅ + 词缀真加成 ✅ + 3 波数值缩放 ✅；技能树/完整竖切 ⏳ | 进行中 |
 
 > 引擎侧 P1/P2 已发 **0.9.9**；`gltf_anim` 属于 **0.9.10 未发版**（PyPI 最新 0.9.9）。
 > P3 的 6 怪同屏 spike：`experiments/monster_spike.py`，截图 `docs/monster_spike.png`。

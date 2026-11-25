@@ -170,6 +170,7 @@ class MonsterSpikeApp(EngineApp):
         self.selected = 0
         self.paused = False
         self.wave = 1
+        self.max_waves = 3
         self.player = None
         self.combat_rng = random.Random(20261125)
         self.loot = LootRoller(seed=20261125)
@@ -284,16 +285,24 @@ class MonsterSpikeApp(EngineApp):
             drop = self.loot.drop(1)
             if drop:
                 item, n, rarity, affixes = drop[0]
-                self.last_drop = f'{item} x{n} [{rarity}] {",".join(affixes) or "-"}'
+                self.player.equip(affixes)
+                parts = []
+                for name, eff in affixes.items():
+                    if isinstance(eff, dict):
+                        parts.extend(f'{name}(+{v}{k[0]})' for k, v in eff.items())
+                    else:
+                        parts.append(f'{name}+{eff}')
+                fx = ','.join(parts) or '-'
+                self.last_drop = f'{item} x{n} [{rarity}] {fx}'
 
 
     def _next_wave(self):
-        self.wave += 1
+        self.wave = 1 if self.wave >= self.max_waves else self.wave + 1
         self.player.hp = self.player.max_hp
         self.last_hit = ''
         self.last_drop = ''
         for m in self.monsters:
-            m.combat.hp = m.combat.max_hp
+            m.combat = make_monster(m.id, self.wave)
             m.set_visible(True)
             m.reset()
 
@@ -362,7 +371,9 @@ class MonsterSpikeApp(EngineApp):
         note = ('  | ' + self.neural_note) if self.neural_note else ''
         hp = f'{m.combat.hp}/{m.combat.max_hp}'
         drop = (' | drop ' + self.last_drop) if self.last_drop else ''
-        return (f'W{self.wave} {m.id} HP{hp} {state}'
+        p = self.player
+        return (f'W{self.wave}/{self.max_waves} {m.id} HP{hp} '
+                f'ATK+{p.attack_bonus} DMG+{p.damage_bonus} {state}'
                 f' | {self.last_hit or "F 攻击"}{drop}' + note)
 
 
