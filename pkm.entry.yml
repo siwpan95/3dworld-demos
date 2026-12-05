@@ -1,0 +1,12 @@
+# 知识资产声明 —— 3dworld-demos 仓（S4 批量起草 2026-12-06；role/资产为机器草稿，待核）
+schema: pkm/entry/v0
+repo: 3dworld-demos
+role: 本仓是 **3dworld 三维引擎的演示程序集**：68 个单文件演示 + 两条主线演出入口
+owner: SIWPAN
+assets:
+  - path: docs/*.md
+    kind: record
+    freshness: never
+    expires: never
+knowledge:
+  toolkit: none
